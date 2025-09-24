@@ -1,0 +1,666 @@
+<script type="text/javascript">
+        var gk_isXlsx = false;
+        var gk_xlsxFileLookup = {};
+        var gk_fileData = {};
+        function filledCell(cell) {
+          return cell !== '' && cell != null;
+        }
+        function loadFileData(filename) {
+        if (gk_isXlsx && gk_xlsxFileLookup[filename]) {
+            try {
+                var workbook = XLSX.read(gk_fileData[filename], { type: 'base64' });
+                var firstSheetName = workbook.SheetNames[0];
+                var worksheet = workbook.Sheets[firstSheetName];
+
+                // Convert sheet to JSON to filter blank rows
+                var jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1, blankrows: false, defval: '' });
+                // Filter out blank rows (rows where all cells are empty, null, or undefined)
+                var filteredData = jsonData.filter(row => row.some(filledCell));
+
+                // Heuristic to find the header row by ignoring rows with fewer filled cells than the next row
+                var headerRowIndex = filteredData.findIndex((row, index) =>
+                  row.filter(filledCell).length >= filteredData[index + 1]?.filter(filledCell).length
+                );
+                // Fallback
+                if (headerRowIndex === -1 || headerRowIndex > 25) {
+                  headerRowIndex = 0;
+                }
+
+                // Convert filtered JSON back to CSV
+                var csv = XLSX.utils.aoa_to_sheet(filteredData.slice(headerRowIndex)); // Create a new sheet from filtered array of arrays
+                csv = XLSX.utils.sheet_to_csv(csv, { header: 1 });
+                return csv;
+            } catch (e) {
+                console.error(e);
+                return "";
+            }
+        }
+        return gk_fileData[filename] || "";
+        }
+        </script><!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Questionário de Felicidade de Oxford - ImpulsoCoaching</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            font-family: 'Poppins', sans-serif;
+            margin: 0;
+            padding: 20px;
+            line-height: 1.6;
+            background: linear-gradient(135deg, #2E7D32, #CDA434);
+            color: #333;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+        }
+        .container {
+            max-width: 1280px;
+            width: 100%;
+            margin: 0 auto;
+            background: linear-gradient(to bottom, #ffffff, #f5f5f5);
+            padding: 30px;
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+        }
+        h1 {
+            color: #2E7D32;
+            text-align: center;
+            font-size: 2.5em;
+            font-weight: 700;
+            margin-bottom: 10px;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.1);
+        }
+        h2 {
+            color: #7b1fa2;
+            font-size: 1.6em;
+            font-weight: 600;
+            margin: 20px 0 10px;
+        }
+        .form-group {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+        .form-group label {
+            position: relative;
+            display: block;
+        }
+        .form-group input {
+            width: 100%;
+            padding: 12px 15px 12px 40px;
+            border: 2px solid #2E7D32;
+            border-radius: 8px;
+            font-size: 1em;
+            background: #f9f9f9;
+            transition: all 0.3s ease;
+        }
+        .form-group input:focus {
+            border-color: #CDA434;
+            background: #fff;
+            box-shadow: 0 0 8px rgba(46, 125, 50, 0.2);
+            outline: none;
+        }
+        .form-group input.error {
+            border-color: #e91e63;
+        }
+        .form-group label i {
+            position: absolute;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #2E7D32;
+            transition: all 0.3s ease;
+        }
+        .form-group input:focus + i {
+            color: #CDA434;
+        }
+        .instructions {
+            background: #E3F2FD;
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            border-left: 6px solid #2E7D32;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 1em;
+            color: #333333;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        }
+        .instructions i {
+            color: #2E7D32;
+            font-size: 1.8em;
+        }
+        table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            margin: 20px 0;
+            background: #fff;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.1);
+        }
+        th, td {
+            border: 1px solid #e0e0e0;
+            padding: 12px;
+            text-align: center;
+            transition: background 0.3s ease;
+        }
+        th {
+            background: linear-gradient(to right, #2E7D32, #CDA434);
+            color: white;
+            font-weight: 600;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            border-radius: 8px 8px 0 0;
+        }
+        td.number {
+            background: #2E7D32;
+            color: white;
+            font-weight: 500;
+            border-radius: 8px;
+            box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+        td.question {
+            background: #f9f9f9;
+            color: #333;
+            font-weight: 500;
+            text-align: left;
+        }
+        td.response-cell {
+            background: #E3F2FD;
+            border-radius: 8px;
+        }
+        tr:hover td.number {
+            background: #CDA434;
+        }
+        tr:hover td.question {
+            background: #E3F2FD;
+        }
+        tr:hover td.response-cell {
+            background: #BBDEFB;
+        }
+        tr.highlighted td {
+            background: #BBDEFB !important;
+        }
+        select {
+            width: 100%;
+            padding: 10px;
+            border-radius: 8px;
+            border: 2px solid #2E7D32;
+            background: #E3F2FD;
+            font-size: 0.95em;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            color: #333;
+        }
+        select:focus {
+            border-color: #CDA434;
+            background: #fff;
+            box-shadow: 0 0 8px rgba(46, 125, 50, 0.2);
+            outline: none;
+        }
+        .section {
+            margin-bottom: 30px;
+        }
+        #resultsSection, #explanationSection {
+            display: none;
+        }
+        .footer {
+            font-size: 0.9em;
+            color: #333333;
+            text-align: center;
+            margin-top: 20px;
+        }
+        .signature {
+            font-size: 0.7em;
+            color: #546e7a;
+        }
+        #submitBtn {
+            background: linear-gradient(45deg, #2E7D32, #CDA434);
+            color: white;
+            padding: 14px 40px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 1.1em;
+            font-weight: 500;
+            display: block;
+            margin: 20px auto;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 12px rgba(46, 125, 50, 0.3);
+        }
+        #submitBtn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(46, 125, 50, 0.4);
+            background: linear-gradient(45deg, #CDA434, #2E7D32);
+        }
+        #submitBtn::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            transition: width 0.5s, height 0.5s;
+        }
+        #submitBtn:hover::after {
+            width: 300px;
+            height: 300px;
+        }
+        #result {
+            font-size: 1.3em;
+            font-weight: 600;
+            text-align: center;
+            color: #2E7D32;
+            background: #E3F2FD;
+            padding: 20px;
+            border-radius: 12px;
+            margin: 20px 0;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        }
+        #chartContainer {
+            max-width: 800px;
+            margin: 20px auto;
+            background: #fff;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.1);
+        }
+        @media (max-width: 768px) {
+            body {
+                padding: 10px;
+            }
+            .container {
+                padding: 20px;
+            }
+            h1 {
+                font-size: 2em;
+            }
+            .form-group {
+                grid-template-columns: 1fr;
+            }
+            table {
+                font-size: 0.9em;
+            }
+            th, td {
+                padding: 8px;
+            }
+            #submitBtn {
+                padding: 12px 30px;
+                font-size: 1em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="section">
+            <h1>Questionário de Felicidade de Oxford - ImpulsoCoaching</h1>
+            <h2>Palestras | Treinamentos | Mindset</h2>
+            <p style="text-align: center; color: #2E7D32; font-style: italic;">A mudança pode acontecer em um instante...</p>
+
+            <div class="form-group">
+                <label for="name-input">
+                    <input id="name-input" type="text" placeholder="Nome" aria-required="true" required>
+                    <i class="fas fa-user"></i>
+                </label>
+                <label for="occupation-input">
+                    <input id="occupation-input" type="text" placeholder="Profissão" aria-required="true" required>
+                    <i class="fas fa-briefcase"></i>
+                </label>
+                <label for="email-input">
+                    <input id="email-input" type="email" placeholder="E-mail" aria-required="true" required>
+                    <i class="fas fa-envelope"></i>
+                </label>
+            </div>
+
+            <div class="instructions">
+                <i class="fas fa-info-circle"></i>
+                <p><strong>Instruções:</strong> Leia cada afirmação e marque em uma escala de 1 a 6: (1) Discordo totalmente; (2) Discordo; (3) Discordo um pouco; (4) Neutro; (5) Concordo um pouco; (6) Concordo. Algumas afirmações são negativas (inverta a pontuação: 1 vira 6, 2 vira 5, etc.).</p>
+            </div>
+
+            <table id="happiness-questionnaire" aria-label="Tabela de avaliação do Questionário de Felicidade de Oxford">
+                <tr>
+                    <th>#</th>
+                    <th>Afirmação</th>
+                    <th>Resposta</th>
+                </tr>
+                <tr><td class="number">1</td><td class="question">Eu me sinto contente na maior parte do tempo.</td><td class="response-cell"><select class="response"></select></td></tr>
+                <tr><td class="number">2</td><td class="question">O mundo é um lugar maravilhoso e vale a pena viver nele.</td><td class="response-cell"><select class="response"></select></td></tr>
+                <tr><td class="number">3</td><td class="question">Eu me sinto otimista sobre o futuro.</td><td class="response-cell"><select class="response"></select></td></tr>
+                <tr><td class="number">4</td><td class="question">Eu me sinto satisfeito com minha vida.</td><td class="response-cell"><select class="response"></select></td></tr>
+                <tr><td class="number">5</td><td class="question">Eu me sinto à vontade comigo mesmo.</td><td class="response-cell"><select class="response"></select></td></tr>
+                <tr><td class="number">6</td><td class="question">Eu me sinto parte de um grupo maior.</td><td class="response-cell"><select class="response"></select></td></tr>
+                <tr><td class="number">7</td><td class="question">Eu me sinto amado.</td><td class="response-cell"><select class="response"></select></td></tr>
+                <tr><td class="number">8</td><td class="question">Eu me sinto animado com as coisas.</td><td class="response-cell"><select class="response"></select></td></tr>
+                <tr><td class="number">9</td><td class="question">Eu sinto que a vida é muito curta para ser desperdiçada.</td><td class="response-cell"><select class="response"></select></td></tr>
+                <tr><td class="number">10</td><td class="question">Eu me sinto útil e necessário.</td><td class="response-cell"><select class="response"></select></td></tr>
+                <tr><td class="number">11</td><td class="question">Eu me sinto engajado em algo importante.</td><td class="response-cell"><select class="response"></select></td></tr>
+                <tr><td class="number">12</td><td class="question">Eu me sinto capaz de lidar com as coisas.</td><td class="response-cell"><select class="response"></select></td></tr>
+                <tr><td class="number">13</td><td class="question">Eu me sinto em paz comigo mesmo.</td><td class="response-cell"><select class="response"></select></td></tr>
+                <tr><td class="number">14</td><td class="question">Eu me sinto grato pelas coisas boas da vida.</td><td class="response-cell"><select class="response"></select></td></tr>
+                <tr><td class="number">15</td><td class="question">Eu me sinto próximo das pessoas.</td><td class="response-cell"><select class="response"></select></td></tr>
+                <tr><td class="number">16</td><td class="question">Eu me sinto realizado.</td><td class="response-cell"><select class="response"></select></td></tr>
+                <tr><td class="number">17</td><td class="question">Eu me sinto cheio de energia.</td><td class="response-cell"><select class="response"></select></td></tr>
+                <tr><td class="number">18</td><td class="question">Eu me sinto confiante em minhas habilidades.</td><td class="response-cell"><select class="response"></select></td></tr>
+                <tr><td class="number">19</td><td class="question">Eu me sinto livre para expressar meus sentimentos.</td><td class="response-cell"><select class="response"></select></td></tr>
+                <tr><td class="number">20</td><td class="question">Eu me sinto apoiado pelos outros.</td><td class="response-cell"><select class="response"></select></td></tr>
+                <tr><td class="number">21</td><td class="question">Eu me sinto com propósito na vida.</td><td class="response-cell"><select class="response"></select></td></tr>
+                <tr><td class="number">22</td><td class="question">Eu me sinto alegre com as pequenas coisas.</td><td class="response-cell"><select class="response"></select></td></tr>
+                <tr><td class="number">23</td><td class="question">Eu me sinto forte emocionalmente.</td><td class="response-cell"><select class="response"></select></td></tr>
+                <tr><td class="number">24</td><td class="question">Eu me sinto aceito como sou.</td><td class="response-cell"><select class="response"></select></td></tr>
+                <tr><td class="number">25</td><td class="question">Eu me sinto motivado para alcançar metas.</td><td class="response-cell"><select class="response"></select></td></tr>
+                <tr><td class="number">26</td><td class="question">Eu me sinto conectado ao presente.</td><td class="response-cell"><select class="response"></select></td></tr>
+                <tr><td class="number">27</td><td class="question">Eu me sinto perdoador comigo e com os outros.</td><td class="response-cell"><select class="response"></select></td></tr>
+                <tr><td class="number">28</td><td class="question">Eu me sinto orgulhoso de minhas conquistas.</td><td class="response-cell"><select class="response"></select></td></tr>
+                <tr><td class="number">29</td><td class="question">Eu me sinto em harmonia com o mundo ao meu redor.</td><td class="response-cell"><select class="response"></select></td></tr>
+            </table>
+
+            <button id="submitBtn">Enviar</button>
+
+            <div id="resultsSection" class="section">
+                <h2>Seu Resultado</h2>
+                <div id="result"></div>
+                <div id="chartContainer">
+                    <canvas id="resultChart"></canvas>
+                </div>
+            </div>
+
+            <div id="explanationSection" class="section">
+                <h2>Sobre sua Pontuação do Questionário de Felicidade de Oxford</h2>
+                <p>Sua pontuação é calculada somando suas respostas (de 1 a 6) para as 29 afirmações e dividindo o total por 29, resultando em uma média que varia de 1 a 6. Essa pontuação reflete seu nível de felicidade, combinando emoções positivas, satisfação com a vida e ausência de negativismo. Quanto mais próxima de 6, maior é seu índice de felicidade. Abaixo está a explicação da escala:</p>
+                <ul>
+                    <li><strong>Abaixo de 3.5:</strong> Baixo índice de felicidade. Pode indicar a necessidade de intervenções em inteligência emocional, como regulação emocional.</li>
+                    <li><strong>3.5 a 4.5:</strong> Felicidade moderada. Típica da maioria das pessoas, com potencial para fortalecer aspectos positivos.</li>
+                    <li><strong>Acima de 4.5:</strong> Alto índice de felicidade. Indica um estado de florescimento, com alta inteligência emocional contribuindo para o bem-estar.</li>
+                </ul>
+                <p>Reflita sobre suas respostas e considere trabalhar com um coach ou estudar materiais sobre psicologia positiva para potencializar sua felicidade.</p>
+            </div>
+
+            <div class="footer">
+                <p>Instituto ImpulsoCoaching – <a href="http://www.impulsocoaching.com.br" style="color: #2E7D32; text-decoration: none;">www.impulsocoaching.com.br</a></p>
+                <p class="signature">Rogério Braga</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bibliotecas -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/2.4.0/purify.min.js"></script>
+
+    <script>
+        // Opções de resposta
+        const respostas = [
+            { value: "", text: "Selecione" },
+            { value: "1", text: "1 - Discordo totalmente" },
+            { value: "2", text: "2 - Discordo" },
+            { value: "3", text: "3 - Discordo um pouco" },
+            { value: "4", text: "4 - Neutro" },
+            { value: "5", text: "5 - Concordo um pouco" },
+            { value: "6", text: "6 - Concordo" }
+        ];
+
+        // Preencher dropdowns
+        document.querySelectorAll('.response').forEach(select => {
+            respostas.forEach(resposta => {
+                const option = document.createElement('option');
+                option.value = resposta.value;
+                option.text = resposta.text;
+                select.appendChild(option);
+            });
+        });
+
+        // Validação de formulário em tempo real
+        const inputs = ['name-input', 'occupation-input', 'email-input'];
+        inputs.forEach(id => {
+            const input = document.getElementById(id);
+            input.addEventListener('input', () => {
+                if (id === 'email-input' && input.value && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.value)) {
+                    input.classList.add('error');
+                    input.title = 'Por favor, insira um e-mail válido.';
+                } else if (!input.value) {
+                    input.classList.add('error');
+                    input.title = 'Este campo é obrigatório.';
+                } else {
+                    input.classList.remove('error');
+                    input.title = '';
+                }
+            });
+        });
+
+        // Destacar linha quando uma resposta é selecionada
+        function updateRowHighlight(select) {
+            const row = select.closest('tr');
+            if (select.value !== '') {
+                row.classList.add('highlighted');
+            } else {
+                row.classList.remove('highlighted');
+            }
+        }
+
+        document.querySelectorAll('.response').forEach(select => {
+            updateRowHighlight(select);
+            select.addEventListener('change', () => updateRowHighlight(select));
+        });
+
+        // Sanitizar entrada
+        function sanitizeInput(input) {
+            return DOMPurify.sanitize(input);
+        }
+
+        // Gerar PDF
+        async function generatePDF(data, totalScore, avgScore, explanationText) {
+            try {
+                const { jsPDF } = window.jspdf;
+                const doc = new jsPDF({ format: 'a4' });
+                doc.setFillColor(229, 231, 235);
+                doc.rect(0, 0, 210, 297, 'F');
+                doc.setFont('helvetica', 'bold');
+                doc.setFontSize(20);
+                doc.setTextColor(59, 130, 246);
+                doc.text('ImpulsoCoaching', 20, 10);
+                doc.text('Questionário de Felicidade de Oxford', 20, 16);
+                doc.setFont('helvetica', 'normal');
+                doc.setFontSize(10);
+                doc.setTextColor(0);
+                doc.text(`Nome: ${sanitizeInput(data.name)}`, 20, 26);
+                doc.text(`Profissão: ${sanitizeInput(data.occupation)}`, 20, 32);
+                doc.text(`E-mail: ${sanitizeInput(data.email)}`, 20, 38);
+                doc.setFont('helvetica', 'bold');
+                doc.setFontSize(14);
+                doc.setTextColor(46, 125, 50);
+                doc.text(`Pontuação Média: ${avgScore.toFixed(1)}`, 20, 46);
+                doc.setFont('helvetica', 'normal');
+                doc.setFontSize(10);
+                doc.setTextColor(50, 65, 81);
+                doc.text('Explicação:', 20, 54);
+                const explanationLines = doc.splitTextToSize(explanationText.replace(/<.*?>/g, ''), 170);
+                doc.text(explanationLines, 20, 60);
+                const explanationHeight = explanationLines.length * 5;
+                doc.setFontSize(14);
+                doc.text('Gráfico:', 20, 60 + explanationHeight + 10);
+                try {
+                    const chartCanvas = document.getElementById('resultChart');
+                    const chartImage = chartCanvas.toDataURL('image/png');
+                    doc.addImage(chartImage, 'PNG', 45, 60 + explanationHeight + 15, 120, 60);
+                } catch (error) {
+                    console.error('Erro ao adicionar gráfico ao PDF:', error);
+                    doc.text('Gráfico indisponível devido a um erro.', 45, 60 + explanationHeight + 15);
+                }
+                doc.setFontSize(10);
+                doc.setTextColor(55, 65, 81);
+                doc.text('Instituto ImpulsoCoaching - impulsoflow@gmail.com - Rogério Braga - 11 95130-0373', 105, 287, { align: 'center' });
+                
+                // Salvar PDF localmente
+                const pdfName = `Questionario_de_Felicidade_de_Oxford_${sanitizeInput(data.name).replace(/\s+/g, '_')}.pdf`;
+                doc.save(pdfName);
+
+                // Retornar PDF como base64 para anexo
+                return doc.output('datauristring').split(',')[1]; // Retorna apenas a parte base64
+            } catch (error) {
+                console.error('Erro ao gerar PDF:', error);
+                alert('Erro ao gerar o PDF. Tente novamente.');
+                return null;
+            }
+        }
+
+        // Criar gráfico
+        function createChart(canvasId, avgScore, data, explanationText, resultText) {
+            const ctx = document.getElementById(canvasId).getContext('2d');
+            return new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['Pontuação Média'],
+                    datasets: [{
+                        label: 'Pontuação',
+                        data: [avgScore],
+                        backgroundColor: '#2E7D32',
+                        borderColor: '#CDA434',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    scales: {
+                        x: {
+                            beginAtZero: true,
+                            max: 6,
+                            title: {
+                                display: true,
+                                text: 'Pontuação',
+                                color: '#2E7D32',
+                                font: { size: 14, weight: '500' }
+                            },
+                            ticks: { color: '#2E7D32' }
+                        },
+                        y: {
+                            ticks: { color: '#2E7D32', font: { size: 12 } }
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return `Pontuação: ${context.raw.toFixed(1)}`;
+                                }
+                            }
+                        }
+                    },
+                    animation: {
+                        duration: 2000,
+                        easing: 'easeOutElastic',
+                        onComplete: async ({ chart }) => {
+                            if (canvasId === 'resultChart') {
+                                // Gerar PDF e obter base64
+                                const pdfBase64 = await generatePDF(data, avgScore * 29, avgScore, explanationText);
+                                
+                                if (pdfBase64) {
+                                    try {
+                                        const subject = encodeURIComponent(`Novo Participante: ${sanitizeInput(data.name)}`);
+                                        const body = encodeURIComponent(
+                                            `Nome: ${sanitizeInput(data.name)}\n` +
+                                            `Profissão: ${sanitizeInput(data.occupation)}\n` +
+                                            `E-mail: ${sanitizeInput(data.email)}\n` +
+                                            `Pontuação Média: ${avgScore.toFixed(1)}\n\n` +
+                                            `O PDF com os resultados foi gerado e baixado automaticamente. ` +
+                                            `Por favor, anexe o arquivo "${sanitizeInput(data.name).replace(/\s+/g, '_')}_Questionario_de_Felicidade_de_Oxford.pdf" ao e-mail e envie.`
+                                        );
+                                        // Abrir cliente de e-mail com mailto
+                                        window.location.href = `mailto:impulsoflow@gmail.com?subject=${subject}&body=${body}`;
+                                        alert(
+                                            'Pesquisa finalizada! O PDF foi baixado com sucesso. ' +
+                                            'A caixa de e-mail foi aberta. Por favor, anexe o arquivo PDF baixado ' +
+                                            `("${sanitizeInput(data.name).replace(/\s+/g, '_')}_Questionario_de_Felicidade_de_Oxford.pdf") ` +
+                                            'e clique em "Enviar" no seu cliente de e-mail para confirmar.'
+                                        );
+                                    } catch (error) {
+                                        console.error('Erro ao abrir cliente de e-mail:', error);
+                                        alert(
+                                            'Pesquisa finalizada e PDF baixado com sucesso! ' +
+                                            'Erro ao abrir a caixa de e-mail. ' +
+                                            `Por favor, envie o arquivo PDF "${sanitizeInput(data.name).replace(/\s+/g, '_')}_Questionario_de_Felicidade_de_Oxford.pdf" ` +
+                                            'manualmente para impulsoflow@gmail.com usando seu cliente de e-mail ou webmail.'
+                                        );
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Manipulador do botão Enviar
+        document.getElementById('submitBtn').addEventListener('click', () => {
+            // Validar campos do formulário
+            const name = document.getElementById('name-input').value.trim();
+            const occupation = document.getElementById('occupation-input').value.trim();
+            const email = document.getElementById('email-input').value.trim();
+            if (!name || !occupation || !email) {
+                alert('Por favor, preencha todos os campos: Nome, Profissão e E-mail.');
+                return;
+            }
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+                alert('Por favor, insira um e-mail válido.');
+                return;
+            }
+
+            let totalScore = 0;
+            let unanswered = [];
+
+            document.querySelectorAll('.response').forEach((select, index) => {
+                if (select.value === '') {
+                    unanswered.push(index + 1);
+                } else {
+                    let value = parseInt(select.value);
+                    totalScore += value;
+                }
+            });
+
+            if (unanswered.length > 0) {
+                alert(`Por favor, responda as questões ${unanswered.join(', ')} antes de enviar.`);
+                return;
+            }
+
+            const avgScore = totalScore / 29;
+
+            let resultText;
+            if (avgScore < 3.5) {
+                resultText = `Sua pontuação no Questionário de Felicidade de Oxford é: <strong style="color: #e91e63;">${avgScore.toFixed(1)}</strong>. Seu índice de felicidade é baixo. Considere intervenções em inteligência emocional, como regulação emocional.`;
+            } else if (avgScore <= 4.5) {
+                resultText = `Sua pontuação no Questionário de Felicidade de Oxford é: <strong style="color: #ff9800;">${avgScore.toFixed(1)}</strong>. Você tem uma felicidade moderada, típica da maioria das pessoas. Foque em fortalecer aspectos positivos!`;
+            } else {
+                resultText = `Sua pontuação no Questionário de Felicidade de Oxford é: <strong style="color: #2E7D32;">${avgScore.toFixed(1)}</strong>. Parabéns! Seu índice de felicidade é alto, indicando um estado de florescimento com alta inteligência emocional.`;
+            }
+
+            document.getElementById('result').innerHTML = DOMPurify.sanitize(resultText);
+            document.getElementById('resultsSection').style.display = 'block';
+            document.getElementById('explanationSection').style.display = 'block';
+
+            // Criar gráfico
+            if (window.myChart) window.myChart.destroy();
+            const explanationText = document.getElementById('explanationSection').innerText;
+            window.myChart = createChart('resultChart', avgScore, { name, occupation, email }, explanationText, resultText);
+        });
+    </script>
+</body>
+</html>
